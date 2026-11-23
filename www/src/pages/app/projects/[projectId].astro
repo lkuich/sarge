@@ -1671,7 +1671,7 @@ function resolveSargeTrackingDomain(value: string) {
                         <p class="font-mono text-sm">{event.name}</p>
                         {isTestTraffic(event.properties) && <Badge variant="secondary">Test</Badge>}
                       </div>
-                      <p class="mt-1 text-xs text-muted-foreground">{event.url ?? "No URL recorded"}</p>
+                      <p class="mt-1 wrap-anywhere text-xs text-muted-foreground">{event.url ?? "No URL recorded"}</p>
                     </div>
                     <div class="grid gap-4 p-4 text-sm">
                       <div class="grid gap-3 sm:grid-cols-2">
@@ -2286,7 +2286,7 @@ function resolveSargeTrackingDomain(value: string) {
                   <p class="font-mono text-sm">${escapeDebugHtml(event.name)}</p>
                   ${isTestDebugEvent(event) ? `<span class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium">Test</span>` : ""}
                 </div>
-                <p class="mt-1 text-xs text-muted-foreground">${escapeDebugHtml(event.url ?? "No URL recorded")}</p>
+                <p class="mt-1 wrap-anywhere text-xs text-muted-foreground">${escapeDebugHtml(event.url ?? "No URL recorded")}</p>
               </div>
               <div class="grid gap-4 p-4 text-sm">
                 <div class="grid gap-3 sm:grid-cols-2">

@@ -74,11 +74,11 @@ afterEach(() => {
 });
 
 describe("SessionFlowExplorer event filters", () => {
-  it("shows whole matching journeys by user or session while respecting traffic and time", () => {
+  it("shows matching journeys by user or session while respecting categories, traffic, and time", () => {
     render(<SessionFlowExplorer events={[
       event('buyer-page', 'page.view', 'buyer', 0),
       event('buyer-purchase', 'purchase.completed', 'buyer', 1),
-      event('buyer-watchdog', 'meta.pixel.fire', 'buyer', 2),
+      event('buyer-watchdog', 'data_layer.push', 'buyer', 2),
       { ...event('other-session', 'page.view', 'other-session', 3), userId: 'user-buyer' },
       { ...event('test-page', 'page.view', 'buyer', 4), properties: { sarge_test: true } },
       event('old-page', 'page.view', 'buyer', -90),
@@ -91,9 +91,13 @@ describe("SessionFlowExplorer event filters", () => {
     const checkbox = container!.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     expect(checkbox.checked).toBe(false);
     act(() => { checkbox.click(); });
+    expect(visibleEventIds()).toEqual(['event:buyer-page', 'event:buyer-purchase', 'event:other-session']);
+    act(() => { buttonNamed('Watchdog')!.click(); });
     expect(visibleEventIds()).toEqual(['event:buyer-page', 'event:buyer-purchase', 'event:buyer-watchdog', 'event:other-session']);
     act(() => { buttonNamed('Session')!.click(); });
     expect(visibleEventIds()).toEqual(['event:buyer-page', 'event:buyer-purchase', 'event:buyer-watchdog']);
+    act(() => { buttonNamed('Watchdog')!.click(); });
+    expect(visibleEventIds()).toEqual(['event:buyer-page', 'event:buyer-purchase']);
     act(() => { checkbox.click(); });
     expect(visibleEventIds()).toEqual(['event:buyer-purchase']);
     act(() => { checkbox.click(); buttonNamed('Conversion')!.click(); });
@@ -384,7 +388,7 @@ describe("SessionFlowExplorer event filters", () => {
 
     render(<SessionFlowExplorer events={events} />);
 
-    selectEventNames('page.view', 'checkout.started', 'purchase.completed', 'discount.applied');
+    selectEventNames('page.view', 'checkout.started', 'purchase.completed');
     if (showEntireJourney) act(() => { container!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(); });
 
     act(() => {
@@ -401,9 +405,10 @@ describe("SessionFlowExplorer event filters", () => {
     expect(payload.mode).toBe("user");
     expect(payload.filters.traffic).toBe("real");
     expect(payload.filters.eventCategories).toEqual(["conversion", "page", "custom"]);
-    expect(payload.filters.eventNames).toEqual(['page.view', 'checkout.started', 'purchase.completed', 'discount.applied']);
+    expect(payload.filters.eventNames).toEqual(['page.view', 'checkout.started', 'purchase.completed']);
     expect(payload.filters.showEntireJourney).toBe(showEntireJourney);
-    expect(payload.graph.nodes.some((node: { id: string }) => node.id === "event:complete-watchdog")).toBe(showEntireJourney);
+    expect(payload.graph.nodes.some((node: { id: string }) => node.id === "event:complete-watchdog")).toBe(false);
+    expect(payload.graph.nodes.some((node: { id: string }) => node.id === "event:complete-custom")).toBe(showEntireJourney);
     expect(payload.visibleGroups).toHaveLength(3);
     expect(payload.visibleGroups[0].events[0]).toMatchObject({
       id: "page-only",

@@ -544,7 +544,7 @@ export function SessionFlowExplorer({ events, refreshEndpoint, markTestEndpoint,
             Show entire journey
           </label>
           <p id={`${eventNameFilterId}-journey-hint`} className="text-xs text-muted-foreground">
-            Show all events for {mode === "user" ? "users" : "sessions"} with an event matching the filters, within the selected time range and traffic type.
+            Show events in the selected categories for {mode === "user" ? "users" : "sessions"} with an event matching the filters, within the selected time range and traffic type.
           </p>
         </div>
         <div className="grid gap-2 lg:grid-cols-[auto_minmax(180px,220px)_minmax(180px,220px)_auto] lg:items-end">
@@ -1140,9 +1140,8 @@ const filterGroups = (
 
   return groups
     .map((group) => {
-      const matchingEvents = group.events.filter((event) => {
-        const matchesFilter = selectedFilters.has(getEventFilter(event));
-        if (!matchesFilter) return false;
+      const categoryEvents = group.events.filter((event) => selectedFilters.has(getEventFilter(event)));
+      const matchingEvents = categoryEvents.filter((event) => {
         if (eventNameFilter.length && !eventNameFilter.includes(event.name)) return false;
         const attribution = getSargeAttribution(event);
         if (normalizedRefFilter && !matchesTextFilter(attribution.ref, normalizedRefFilter)) return false;
@@ -1168,11 +1167,11 @@ const filterGroups = (
           .some((value) => String(value).toLowerCase().includes(normalizedQuery));
       });
 
-      if (showEntireJourney && matchingEvents.length) return group;
+      const visibleEvents = showEntireJourney && matchingEvents.length ? categoryEvents : matchingEvents;
       return {
         ...group,
-        events: matchingEvents,
-        lastEventAt: matchingEvents.at(-1)?.occurredAt ?? group.lastEventAt,
+        events: visibleEvents,
+        lastEventAt: visibleEvents.at(-1)?.occurredAt ?? group.lastEventAt,
       };
     })
     .filter((group) => group.events.length > 0);
@@ -1263,7 +1262,7 @@ function EventDetailsModal({ event, onClose }: { event: FlowEvent; onClose: () =
               </p>
               {isTestTraffic(event) && <Badge variant="secondary">Test</Badge>}
             </div>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{event.url ?? "No URL recorded"}</p>
+            <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">{event.url ?? "No URL recorded"}</p>
           </div>
           <Button className="size-7" size="icon-sm" variant="ghost" type="button" aria-label="Close event details" onClick={onClose}>
             <X className="size-4" />

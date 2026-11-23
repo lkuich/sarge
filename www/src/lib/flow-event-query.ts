@@ -29,13 +29,13 @@ export function buildFlowEventQuery(query: FlowEventQuery, environmentId: string
   const test = `coalesce(e.properties->'sarge_test' = 'true'::jsonb, false)`;
   if (query.traffic === 'real') filters.push(`NOT (${test})`);
   if (query.traffic === 'test') filters.push(test);
-  const journeyFilters = [...filters];
   if (query.categories) {
     if (query.categories.some(c => !['conversion', 'watchdog', 'page', 'custom'].includes(c))) throw new Error('Invalid event category');
     filters.push(`(CASE WHEN e.name IN ('meta.pixel.fire', 'google.tag.fire', 'data_layer.push') THEN 'watchdog'
       WHEN e.properties->'conversion' = 'true'::jsonb OR e.name LIKE '%purchase%' OR e.name LIKE '%checkout%' THEN 'conversion'
       WHEN e.name = 'page.view' THEN 'page' ELSE 'custom' END) = ANY(${bind(query.categories)}::text[])`);
   }
+  const journeyFilters = [...filters];
   for (const [key, urlKey] of [['ref', 'sarge_ref'], ['affiliate', 'sarge_aff']] as const) {
     const value = query[key]?.trim().toLowerCase();
     if (value) filters.push(`(strpos(lower(coalesce(e.${key}, '')), ${bind(value)}) > 0 OR

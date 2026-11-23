@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFlowEventQuery, realTrafficEventSql } from './flow-event-query';
 
 describe('flow query', () => {
-  it.each(['user', 'session'])('expands matching %s journeys before totals and pagination while preserving scope', (journey) => {
+  it.each(['user', 'session'])('expands matching %s journeys within selected categories before totals and pagination', (journey) => {
     const query = buildFlowEventQuery({
       limit: 1, journey, eventNames: ['purchase.completed'], categories: ['conversion'],
       search: 'buyer', ref: 'campaign', traffic: 'real', startAt: '2026-11-10T00:00:00Z',
@@ -14,15 +14,15 @@ describe('flow query', () => {
       expect(section).toContain('e."siteEnvironmentId" = $1 AND retention_and_host_scope');
       expect(section).toContain('e."occurredAt" >=');
       expect(section).toContain("NOT (coalesce(e.properties->'sarge_test'");
+      expect(section).toContain("CASE WHEN e.name IN ('meta.pixel.fire', 'google.tag.fire', 'data_layer.push') THEN 'watchdog'");
+      expect(section).toContain('= ANY($3::text[])');
       expect(section).not.toContain('LIMIT');
       expect(section).not.toContain('("occurredAt", id) <');
     }
     expect(qualified).toContain('e.name = ANY(');
     expect(qualified).toContain('strpos');
-    expect(qualified).toContain('CASE WHEN');
     expect(expanded).not.toContain('e.name = ANY(');
     expect(expanded).not.toContain('strpos');
-    expect(expanded).not.toContain('CASE WHEN');
     const key = `coalesce(NULLIF(e."${journey}Id", ''), '(no ${journey} ID)')`;
     expect(expanded).toContain(`${key} IN (SELECT ${key} FROM qualified e)`);
     expect(query.sql).toContain('count(*)::int FROM matching');

@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import InstallPanel from "@/components/InstallPanel";
 import ProjectShareDialog from "@/components/ProjectShareDialog";
 import { SessionFlowExplorer } from "@/components/SessionFlowExplorer";
+import { TrafficOverview } from "@/components/TrafficOverview";
+import { getProjectTraffic, trafficWindow, type TrafficReport } from "@/lib/project-traffic";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { diagnosticChecks } from "@/lib/diagnostic-checks";
 import { Sparkles } from "lucide-react";
@@ -460,6 +462,15 @@ const checkSeverityColors: Record<string, string> = {
   info: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
 };
 const diagnosticRunLabel = selectedEnvironment.diagnosticRunAt ? new Date(selectedEnvironment.diagnosticRunAt).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" }) : "Pending first scheduled run";
+const trafficPeriod = trafficWindow(project.planId, Astro.url.searchParams.get("trafficRange"));
+let trafficReport: TrafficReport | null = null;
+if (activeTab === "overview" && env.DATABASE_URL) {
+  try {
+    trafficReport = await getProjectTraffic(env.DATABASE_URL, selectedEnvironment.id, trafficPeriod);
+  } catch {
+    console.error("Unable to load project traffic analytics", selectedEnvironment.id);
+  }
+}
 const eventTypeMix = selectedEnvironment.eventMix24h;
 const eventVolumeDelta = buildMetricDelta(selectedEnvironment.eventCount24h, selectedEnvironment.previousEventCount24h);
 const recentSessionDelta = buildMetricDelta(selectedEnvironment.sessionCount24h, selectedEnvironment.previousSessionCount24h);
@@ -779,11 +790,14 @@ function resolveSargeTrackingDomain(value: string) {
       );
     })}
   </nav>
-  <div class="mb-5">
+  {activeTab !== "overview" && <div class="mb-5">
     <h2 class="text-lg font-semibold tracking-tight">{activeTabDetails.label}</h2>
     <p class="mt-1 text-sm text-muted-foreground">{activeTabDetails.description}</p>
-  </div>
+  </div>}
 
+  {activeTab === "overview" && (
+  <TrafficOverview report={trafficReport} window={trafficPeriod} overviewHref={selectedEnvironmentHref} />
+  )}
   {activeTab === "overview" && (
   <section class="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)]" data-project-pulse>
     <Card className="min-w-0">

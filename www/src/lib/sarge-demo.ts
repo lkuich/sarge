@@ -122,6 +122,7 @@ export interface SargeProjectEnvironment {
 }
 
 export interface SargeProject extends SargeProjectEnvironment {
+  planId: PlanId;
   name: string;
   customDomain: string;
   workspaceName?: string;
@@ -559,7 +560,8 @@ export const getViewerAccount = async (
         s.id,
         s.name,
         s."customDomain",
-        w.name AS "workspaceName"
+        w.name AS "workspaceName",
+        w."planId"
       FROM "Site" s
       JOIN "Workspace" w ON w.id = s."workspaceId"
       WHERE s.id = ANY(${sharedSiteIds})
@@ -864,6 +866,7 @@ export const getViewerAccount = async (
         name: site.name,
         siteId: site.id,
         customDomain: site.customDomain,
+        planId,
         ownership: "owned",
         shares: projectSharesBySite.get(site.id) ?? [],
         eventCount24h,
@@ -896,6 +899,7 @@ export const getViewerAccount = async (
         siteId: site.id,
         customDomain: site.customDomain,
         workspaceName: site.workspaceName,
+        planId: site.planId,
         ownership: "shared",
         shareRole: normalizeShareRole(viewerShare?.role) ?? "view",
         shares: projectSharesBySite.get(site.id) ?? [],
@@ -1882,6 +1886,7 @@ export const createProject = async (
         name: siteRow.name,
         siteId: siteRow.siteId,
         customDomain: siteRow.customDomain,
+        planId: workspace.planId,
         ownership: "owned",
         shares: [],
         environments,
@@ -2855,6 +2860,7 @@ interface SiteSummaryRow {
 }
 
 interface SharedSiteSummaryRow extends SiteSummaryRow {
+  planId: PlanId;
   workspaceName: string;
 }
 

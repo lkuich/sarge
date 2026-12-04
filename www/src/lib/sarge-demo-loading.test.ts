@@ -79,6 +79,25 @@ describe('view-scoped account loading', () => {
     expect(queries()).not.toContain('FROM "Event"');
   });
 
+  it('uses the owner’s retention plan for a shared project overview', async () => {
+    const originalQuery = database.query.getMockImplementation()!;
+    database.query.mockImplementation(async (query: string, values: unknown[]) => {
+      if (query.includes('FROM "ProjectShare" ps') && query.includes('WHERE ps."acceptedUserId"')) {
+        return [{ siteId: 'shared-site', role: 'view' }];
+      }
+      if (query.includes('w.name AS "workspaceName"') && query.includes('w."planId"')) {
+        return [{ id: 'shared-site', name: 'Shared', planId: 'free', customDomain: 'shared.example' }];
+      }
+      if (query.includes('FROM "SiteEnvironment" se') && query.includes('FROM "ApiToken"')) {
+        return [{ ...environment, siteId: 'shared-site' }];
+      }
+      return originalQuery(query, values);
+    });
+    const account = await getViewerAccount(access, 'postgres://test', { projectId: 'shared-site', view: 'overview' });
+    expect(account.planId).toBe('growth');
+    expect(account.sharedProjects[0]).toMatchObject({ siteId: 'shared-site', planId: 'free', shareRole: 'view' });
+  });
+
   it('keeps project privacy overrides in settings', async () => {
     await getViewerAccount(access, 'postgres://test', { projectId, view: 'settings' });
     expect(queries()).toContain('FROM "SitePrivacySettings"');
